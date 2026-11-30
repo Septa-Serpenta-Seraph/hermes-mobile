@@ -1,6 +1,10 @@
 <h1 align="center">Hermes Mobile</h1>
 <p align="center"><strong>Native Android companion app for your Hermes AI agent.</strong></p>
 
+> **Our fork note:** This fork is run with a review-before-update gate. See
+> [FORK-REVIEW.md](FORK-REVIEW.md) for the protocol and [INSTALLED.md](INSTALLED.md)
+> for the commit currently on the device.
+
 <div align="center">
   <br>
   <img src="https://img.shields.io/badge/Android-34DDDD?style=for-the-badge&logo=android&logoColor=black" alt="Android"/>
