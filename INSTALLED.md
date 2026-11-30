@@ -1,12 +1,39 @@
-# Installed build (on Adora's phone)
+# Build / install tracker (Adora's phone)
 
-Track exactly which commit of this fork is installed on the device. Update this
-whenever a new build is sideloaded, so we always know what the phone is running.
+Track exactly which build is on the device and which is built-and-available.
+Update this whenever a new build is sideloaded, so we always know what the
+phone is running and what we have ready for it.
 
-- **Version:** 3.7.1
-- **Commit:** `fdbcdef5`
-- **Source:** this fork (`Septa-Serpenta-Seraph/hermes-mobile`), build from fork
-- **Installed:** 2026-11-29
-- **Install method:** F-Droid build of `com.m57.hermescontrol` (at time of fork,
-  device was on the maker's F-Droid release; switch to a fork-built APK going
-  forward per FORK-REVIEW.md)
+## Currently installed on the device
+
+- **Version:** 3.7.1 (upstream F-Droid release)
+- **Package:** `com.m57.hermescontrol` (production, no `.dev` suffix)
+- **Source:** maker's F-Droid channel (`Hy4ri/hermes-mobile`)
+- **Installed:** on or before 2026-11-29
+- **Note:** the device has NOT been switched to a fork build yet. This section
+  changes only when a fork APK is actually sideloaded.
+
+## Built and available (not yet installed)
+
+- **Version:** `1.0-dev-dev`
+- **Package:** `com.m57.hermescontrol.dev` (installs alongside the production
+  app, does not overwrite it)
+- **Built from:** this fork at commit `b1924494`
+- **Upstream base:** `fdbcdef5` (release `3.7.1`), plus our two docs commits and
+  the fork build workflow
+- **Build:** GitHub Actions run `46358044056`, `Fork Debug Build` workflow,
+  conclusion `success`
+- **APK:** `app-debug.apk`, 46,491,853 bytes, v2 signature (committed debug
+  keystore), verified by parsing the APK bytes (package + version confirmed)
+- **Release asset (verified HTTP 200):**
+  https://github.com/Septa-Serpenta-Seraph/hermes-mobile/releases/download/v3.7.1-fork-debug/app-debug.apk
+- **Release page:**
+  https://github.com/Septa-Serpenta-Seraph/hermes-mobile/releases/tag/v3.7.1-fork-debug
+- **Available:** 2026-11-29
+
+## Install caveats
+
+Debug builds enable cleartext traffic and carry a `-dev` version suffix. Treat
+this as a test build, not the daily driver, until we decide to produce a proper
+signed release from the fork. The `.dev` package means it appears as a second
+app icon; both can coexist.
