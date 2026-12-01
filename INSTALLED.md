@@ -15,21 +15,30 @@ phone is running and what we have ready for it.
 
 ## Built and available (not yet installed)
 
-- **Version:** `1.0-dev-dev`
-- **Package:** `com.m57.hermescontrol.dev` (installs alongside the production
-  app, does not overwrite it)
-- **Built from:** this fork at commit `b1924494`
-- **Upstream base:** `fdbcdef5` (release `3.7.1`), plus our two docs commits and
-  the fork build workflow
-- **Build:** GitHub Actions run `46358044056`, `Fork Debug Build` workflow,
+### v3.8.0 fork debug — current, 2026-12-01
+
+- **Version:** `1.0-dev-dev`, package `com.m57.hermescontrol.dev` (installs
+  alongside the production app, does not overwrite it)
+- **Upstream base:** v3.8.0 (provider usage chip above composer, Gradle wrapper
+  9.9.2 → 9.9.3, gateway contract snapshot)
+- **Built from:** this fork, merge commit `e98a808e`
+- **Build:** GitHub Actions run `46736880435`, `Fork Debug Build` workflow,
   conclusion `success`
-- **APK:** `app-debug.apk`, 46,491,853 bytes, v2 signature (committed debug
-  keystore), verified by parsing the APK bytes (package + version confirmed)
+- **APK:** `app-debug.apk`, 46,524,621 bytes, 347 entries, v2 signature
+  (committed debug keystore). Verified by parsing APK bytes: package
+  `com.m57.hermescontrol.dev`, versionName `1.0-dev-dev`
 - **Release asset (verified HTTP 200):**
-  https://github.com/Septa-Serpenta-Seraph/hermes-mobile/releases/download/v3.7.1-fork-debug/app-debug.apk
+  https://github.com/Septa-Serpenta-Seraph/hermes-mobile/releases/download/v3.8.0-fork-debug/app-debug.apk
 - **Release page:**
-  https://github.com/Septa-Serpenta-Seraph/hermes-mobile/releases/tag/v3.7.1-fork-debug
-- **Available:** 2026-11-29
+  https://github.com/Septa-Serpenta-Seraph/hermes-mobile/releases/tag/v3.8.0-fork-debug
+- **Review notes:** no AndroidManifest change (no new permissions), no new
+  network endpoints, no credential/keystore handling in the diff. Upstream CI
+  passed at the release commit.
+
+### v3.7.1 fork debug — superseded, 2026-11-29
+
+- Built from `b1924494`, run `46358044056`, 46,491,853 bytes, verified HTTP 200.
+  Kept for rollback.
 
 ## Install caveats
 
