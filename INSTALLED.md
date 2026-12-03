@@ -15,7 +15,33 @@ phone is running and what we have ready for it.
 
 ## Built and available (not yet installed)
 
-### v3.8.0 fork debug — current, 2026-12-01
+### v4.0.0 fork debug — current, 2026-12-03
+
+- **Version:** `1.0-dev-dev`, package `com.m57.hermescontrol.dev` (installs
+  alongside the production app, does not overwrite it)
+- **Upstream base:** v4.0.0 (pinch-to-zoom transcript text size, explicit HTTP
+  gateway connections, opt-in cron alerts across gateways, Play distribution
+  flavor, Kotlin warning cleanup)
+- **Built from:** this fork, merge commit `431fff39`
+- **Build:** GitHub Actions run `47177272761`, `Fork Debug Build` workflow,
+  conclusion `success`. `assembleDebug` still works despite the new
+  `app/src/play/` source dir (no productFlavors added).
+- **APK:** `app-debug.apk`, 46,717,337 bytes, 347 entries, v2 signature
+  (committed debug keystore). Verified by parsing APK bytes: package
+  `com.m57.hermescontrol.dev`, versionName `1.0-dev-dev`, and
+  `CronGatewayNotificationActivity` present in the manifest (confirms the new
+  cron-alert code actually compiled in).
+- **Release asset (verified HTTP 200):**
+  https://github.com/Septa-Serpenta-Seraph/hermes-mobile/releases/download/v4.0.0-fork-debug/app-debug.apk
+- **Release page:**
+  https://github.com/Septa-Serpenta-Seraph/hermes-mobile/releases/tag/v4.0.0-fork-debug
+- **Review notes:** no new permissions (new activity is `exported=false`), no new
+  external endpoints, no credential-handling changes, Play variant removes
+  `REQUEST_INSTALL_PACKAGES`. `usesCleartextTraffic` became hardcoded `true` but
+  `network_security_config` already permitted cleartext globally, so no practical
+  change. Upstream CI green at `c81f739f`.
+
+### v3.8.0 fork debug — superseded, 2026-12-01
 
 - **Version:** `1.0-dev-dev`, package `com.m57.hermescontrol.dev` (installs
   alongside the production app, does not overwrite it)
