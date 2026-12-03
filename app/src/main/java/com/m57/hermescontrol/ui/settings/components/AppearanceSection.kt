@@ -34,13 +34,15 @@ import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.DropdownMenu
 import com.m57.hermescontrol.data.model.BusySendMode
+import com.m57.hermescontrol.theme.CHAT_FONT_SCALE_PRESETS
 import com.m57.hermescontrol.theme.ThemePreference
 import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.theme.ThemeRegistry
+import com.m57.hermescontrol.theme.chatFontScaleIndex
 import com.m57.hermescontrol.ui.chat.label
 import com.m57.hermescontrol.ui.common.ExpressiveChoiceRow
+import com.m57.hermescontrol.ui.common.rememberControlledSliderState
 import com.m57.hermescontrol.ui.settings.SectionCard
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.m57.hermescontrol.ui.common.ExpressiveOutlinedButton as OutlinedButton
 import com.m57.hermescontrol.ui.common.ExpressiveSwitch as Switch
@@ -164,6 +166,8 @@ internal fun ChatSection(
     onTypingEffectDelayMsChange: (Int) -> Unit,
     chatFontScale: Float = 1.0f,
     onChatFontScaleChange: (Float) -> Unit = {},
+    chatPinchZoomEnabled: Boolean = false,
+    onChatPinchZoomEnabledChange: (Boolean) -> Unit = {},
     messageStatsEnabled: Boolean = false,
     onMessageStatsEnabledChange: (Boolean) -> Unit = {},
     showUserMessageTokens: Boolean = true,
@@ -179,11 +183,9 @@ internal fun ChatSection(
     busySendMode: BusySendMode = BusySendMode.CORRECT,
     onBusySendModeChange: (BusySendMode) -> Unit = {},
 ) {
-    val fontScaleOptions = listOf(0.85f, 1.0f, 1.15f, 1.30f, 1.50f)
-    val currentIndex =
-        fontScaleOptions
-            .indexOfFirst { abs(it - chatFontScale) < 0.05f }
-            .takeIf { it >= 0 } ?: 1
+    // Shared with the pinch gesture so both controls always agree on the size.
+    val fontScaleOptions = CHAT_FONT_SCALE_PRESETS
+    val currentIndex = chatFontScaleIndex(chatFontScale)
 
     SectionCard {
         var busyModeExpanded by remember { mutableStateOf(false) }
@@ -256,11 +258,15 @@ internal fun ChatSection(
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        val fontScaleSliderState =
+            rememberControlledSliderState(
+                value = currentIndex.toFloat(),
+                valueRange = 0f..(fontScaleOptions.size - 1).toFloat(),
+                steps = fontScaleOptions.size - 2,
+            )
         Slider(
-            value = currentIndex.toFloat(),
+            state = fontScaleSliderState,
             onValueChange = { onChatFontScaleChange(fontScaleOptions[it.roundToInt()]) },
-            valueRange = 0f..(fontScaleOptions.size - 1).toFloat(),
-            steps = fontScaleOptions.size - 2,
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -371,6 +377,33 @@ internal fun ChatSection(
                     }
                 }
             }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_item_chat_pinch_zoom),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(R.string.settings_desc_chat_pinch_zoom),
+                    style =
+                        MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                )
+            }
+            Switch(
+                checked = chatPinchZoomEnabled,
+                onCheckedChange = onChatPinchZoomEnabledChange,
+                modifier = Modifier.testTag("settings_chat_pinch_zoom"),
+            )
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -512,11 +545,15 @@ internal fun ChatSection(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
+                val typingDelaySliderState =
+                    rememberControlledSliderState(
+                        value = typingEffectDelayMs.toFloat(),
+                        valueRange = 10f..100f,
+                        steps = 8, // 10, 20, 30, 40, 50, 60, 70, 80, 90, 100
+                    )
                 Slider(
-                    value = typingEffectDelayMs.toFloat(),
+                    state = typingDelaySliderState,
                     onValueChange = { onTypingEffectDelayMsChange(it.toInt()) },
-                    valueRange = 10f..100f,
-                    steps = 8, // 10, 20, 30, 40, 50, 60, 70, 80, 90, 100
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(

@@ -9,7 +9,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -122,6 +122,30 @@ class ChatSectionTest {
         assertEquals(1, userChanges)
         assertEquals(1, assistantChanges)
         assertEquals(1, tpsChanges)
+    }
+
+    @Test
+    fun pinchToZoom_togglesStateAndRoutesCallback() {
+        var toggled: Boolean? = null
+        composeTestRule.setContent {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                ChatSection(
+                    typingEffectEnabled = false,
+                    onTypingEffectEnabledChange = {},
+                    typingEffectDelayMs = 30,
+                    onTypingEffectDelayMsChange = {},
+                    chatPinchZoomEnabled = false,
+                    onChatPinchZoomEnabledChange = { toggled = it },
+                )
+            }
+        }
+
+        composeTestRule
+            .onNodeWithTag("settings_chat_pinch_zoom")
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
+        assertEquals(true, toggled)
     }
 
     @Test

@@ -9,7 +9,6 @@ import com.m57.hermescontrol.data.local.ComposerDraftStore
 import com.m57.hermescontrol.data.local.SessionListCacheStore
 import com.m57.hermescontrol.data.model.BusySendMode
 import com.m57.hermescontrol.data.remote.ApiClient
-import com.m57.hermescontrol.data.remote.CleartextPolicy
 import com.m57.hermescontrol.data.remote.NetworkError
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.ServerEndpoint
@@ -46,6 +45,7 @@ data class SettingsUiState(
     val busySendMode: BusySendMode = BusySendMode.CORRECT,
     val typingEffectDelayMs: Int = 30,
     val chatFontScale: Float = 1.0f,
+    val chatPinchZoomEnabled: Boolean = false,
     val messageStatsEnabled: Boolean = false,
     val showUserMessageTokens: Boolean = true,
     val showAssistantMessageTokens: Boolean = true,
@@ -56,6 +56,7 @@ data class SettingsUiState(
     val keepConnectedInBackground: Boolean = false,
     val notifySessionCompletions: Boolean = false,
     val notifyCronCompletions: Boolean = false,
+    val notifyCronAcrossConnections: Boolean = false,
     val notifyKanbanAlerts: Boolean = true,
     val profiles: List<ConnectionProfile> = emptyList(),
     val selectedProfileId: String? = null,
@@ -100,6 +101,7 @@ class SettingsViewModel(
         val busySendMode = AuthManager.getBusySendMode()
         val typingEffectDelayMs = AuthManager.getTypingEffectDelayMs()
         val chatFontScale = AuthManager.getChatFontScale()
+        val chatPinchZoomEnabled = AuthManager.isChatPinchZoomEnabled()
         val messageStatsEnabled = AuthManager.isMessageStatsEnabled()
         val showUserMessageTokens = AuthManager.isUserMessageTokensEnabled()
         val showAssistantMessageTokens = AuthManager.isAssistantMessageTokensEnabled()
@@ -117,7 +119,7 @@ class SettingsViewModel(
             profiles.firstOrNull { p -> p.id == selectedId }?.name ?: ""
         val transportWarning =
             runCatching {
-                ServerEndpoint.parse(baseUrl, CleartextPolicy.ALLOW_WITH_WARNING).securityWarning
+                ServerEndpoint.parseForBuild(baseUrl).securityWarning
             }.getOrNull()
         _uiState.update {
             it.copy(
@@ -133,6 +135,7 @@ class SettingsViewModel(
                 busySendMode = busySendMode,
                 typingEffectDelayMs = typingEffectDelayMs,
                 chatFontScale = chatFontScale,
+                chatPinchZoomEnabled = chatPinchZoomEnabled,
                 messageStatsEnabled = messageStatsEnabled,
                 showUserMessageTokens = showUserMessageTokens,
                 showAssistantMessageTokens = showAssistantMessageTokens,
@@ -143,6 +146,7 @@ class SettingsViewModel(
                 keepConnectedInBackground = keepConnectedInBackground,
                 notifySessionCompletions = notifySessionCompletions,
                 notifyCronCompletions = notifyCronCompletions,
+                notifyCronAcrossConnections = AuthManager.isNotifyCronAcrossConnections(),
                 notifyKanbanAlerts = notifyKanbanAlerts,
                 profiles = profiles,
                 selectedProfileId = selectedId,
@@ -233,7 +237,7 @@ class SettingsViewModel(
         val trimmed = value.trim()
         val error =
             runCatching {
-                ServerEndpoint.parse(trimmed, CleartextPolicy.ALLOW_WITH_WARNING)
+                ServerEndpoint.parseForBuild(trimmed)
             }.exceptionOrNull()?.message
         _uiState.update { it.copy(dialogProfileBaseUrl = trimmed, dialogProfileError = error) }
     }
@@ -250,7 +254,7 @@ class SettingsViewModel(
         if (name.isBlank()) return
         val normalized =
             runCatching {
-                ServerEndpoint.parse(baseUrl, CleartextPolicy.ALLOW_WITH_WARNING).baseUrl.toString()
+                ServerEndpoint.parseForBuild(baseUrl).baseUrl.toString()
             }.getOrNull() ?: return
         val token = state.dialogProfileToken
 
@@ -342,7 +346,7 @@ class SettingsViewModel(
         val trimmed = value.trim()
         val transportWarning =
             runCatching {
-                ServerEndpoint.parse(trimmed, CleartextPolicy.ALLOW_WITH_WARNING).securityWarning
+                ServerEndpoint.parseForBuild(trimmed).securityWarning
             }.getOrNull()
         _uiState.update { it.copy(baseUrl = trimmed, transportWarning = transportWarning, isSaved = false) }
     }
@@ -401,6 +405,11 @@ class SettingsViewModel(
         AuthManager.setChatFontScale(scale)
     }
 
+    fun onChatPinchZoomEnabledChange(enabled: Boolean) {
+        _uiState.update { it.copy(chatPinchZoomEnabled = enabled, isSaved = false) }
+        AuthManager.setChatPinchZoomEnabled(enabled)
+    }
+
     fun onMessageStatsEnabledChange(enabled: Boolean) {
         _uiState.update { it.copy(messageStatsEnabled = enabled, isSaved = false) }
         AuthManager.setMessageStatsEnabled(enabled)
@@ -452,6 +461,11 @@ class SettingsViewModel(
         AuthManager.setNotifySessionCompletions(enabled)
     }
 
+    fun onNotifyCronAcrossConnectionsChange(enabled: Boolean) {
+        AuthManager.setNotifyCronAcrossConnections(enabled)
+        _uiState.update { it.copy(notifyCronAcrossConnections = enabled) }
+    }
+
     fun onNotifyCronCompletionsChange(enabled: Boolean) {
         _uiState.update { it.copy(notifyCronCompletions = enabled) }
         AuthManager.setNotifyCronCompletions(enabled)
@@ -500,7 +514,7 @@ class SettingsViewModel(
         val state = _uiState.value
         val normalized =
             runCatching {
-                ServerEndpoint.parse(state.baseUrl, CleartextPolicy.ALLOW_WITH_WARNING).baseUrl.toString()
+                ServerEndpoint.parseForBuild(state.baseUrl).baseUrl.toString()
             }.getOrNull() ?: ServerEndpoint.DEFAULT_BASE_URL
 
         AuthManager.setBaseUrl(normalized)

@@ -7,6 +7,8 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.m57.hermescontrol.data.local.DataScope
 import com.m57.hermescontrol.data.model.ProjectInfo
+import com.m57.hermescontrol.notification.CronGatewayTarget
+import com.m57.hermescontrol.notification.DetachedReplyTarget
 import com.m57.hermescontrol.profilelock.ProfileLock
 
 data class PendingChatNavigation(
@@ -14,6 +16,10 @@ data class PendingChatNavigation(
     val scrollToBottom: Boolean,
     val requestId: Long,
     val scope: DataScope? = null,
+)
+
+internal data class PendingCronNavigation(
+    val target: CronGatewayTarget? = null,
 )
 
 data class PendingKanbanNavigation(
@@ -47,7 +53,9 @@ object NavigationController {
         private set
     var pendingKanbanNavigation: PendingKanbanNavigation? by mutableStateOf(null)
         private set
-    var pendingCronNotification: Boolean by mutableStateOf(false)
+    internal var pendingCronNotification: PendingCronNavigation? by mutableStateOf(null)
+        private set
+    internal var pendingDetachedReply: DetachedReplyTarget? by mutableStateOf(null)
         private set
 
     /**
@@ -135,11 +143,23 @@ object NavigationController {
     }
 
     fun openCronJobsFromNotification() {
-        pendingCronNotification = true
+        pendingCronNotification = PendingCronNavigation()
+    }
+
+    internal fun openCronJobsFromGatewayNotification(target: CronGatewayTarget) {
+        pendingCronNotification = PendingCronNavigation(target)
     }
 
     fun consumeCronNotification() {
-        pendingCronNotification = false
+        pendingCronNotification = null
+    }
+
+    internal fun queueDetachedReplyNotification(target: DetachedReplyTarget) {
+        pendingDetachedReply = target
+    }
+
+    internal fun consumeDetachedReplyNotification(target: DetachedReplyTarget) {
+        if (pendingDetachedReply == target) pendingDetachedReply = null
     }
 
     fun openChatSessionFromNotification(sessionId: String) {

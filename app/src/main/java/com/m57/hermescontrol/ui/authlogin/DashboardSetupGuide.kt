@@ -14,8 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.m57.hermescontrol.BuildConfig
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.AlertDialog
 import com.m57.hermescontrol.theme.HermesControlTheme
@@ -59,7 +60,7 @@ fun DashboardSetupGuideButton(modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { open = true }, modifier = modifier) {
         Icon(
-            imageVector = Icons.Outlined.HelpOutline,
+            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
         )
@@ -107,7 +108,12 @@ private fun DashboardSetupSteps(modifier: Modifier = Modifier) {
         )
         SetupStep(
             number = 2,
-            text = stringResource(R.string.auth_login_setup_step_connect, URL_EXAMPLE),
+            text =
+                if (BuildConfig.PLAY_DISTRIBUTION) {
+                    stringResource(R.string.auth_login_setup_step_connect_play)
+                } else {
+                    stringResource(R.string.auth_login_setup_step_connect, URL_EXAMPLE)
+                },
         )
     }
 }

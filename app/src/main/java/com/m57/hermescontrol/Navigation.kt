@@ -247,9 +247,22 @@ fun MainNavigation(sessionId: String? = null) {
 
     val pendingCronNotification = NavigationController.pendingCronNotification
     LaunchedEffect(pendingCronNotification, hasToken) {
-        if (pendingCronNotification && hasToken) {
-            NavigationController.navigateTo(CronJobsScreen)
+        if (pendingCronNotification != null && hasToken) {
+            if (pendingCronNotification.target?.applySelection() != false) {
+                NavigationController.navigateTo(CronJobsScreen)
+            }
             NavigationController.consumeCronNotification()
+        }
+    }
+
+    val pendingDetachedReply = NavigationController.pendingDetachedReply
+    LaunchedEffect(pendingDetachedReply, hasToken) {
+        if (pendingDetachedReply != null && hasToken) {
+            val owner = pendingDetachedReply.applySelection()
+            if (owner != null) {
+                NavigationController.openChatSessionFromShortcut(pendingDetachedReply.sessionId, owner)
+            }
+            NavigationController.consumeDetachedReplyNotification(pendingDetachedReply)
         }
     }
 
@@ -357,13 +370,15 @@ fun MainNavigation(sessionId: String? = null) {
             }
         }
 
-        WhatsNewNotice.release?.let { release ->
-            WhatsNewDialog(
-                tag = release.tagName,
-                releaseNotes = release.body,
-                releaseUrl = release.htmlUrl,
-                onDismiss = { WhatsNewNotice.dismiss() },
-            )
+        if (!BuildConfig.PLAY_DISTRIBUTION) {
+            WhatsNewNotice.release?.let { release ->
+                WhatsNewDialog(
+                    tag = release.tagName,
+                    releaseNotes = release.body,
+                    releaseUrl = release.htmlUrl,
+                    onDismiss = { WhatsNewNotice.dismiss() },
+                )
+            }
         }
     }
 }
@@ -520,25 +535,27 @@ private fun NavigationDrawerBody(
             }
     }
 
-    Spacer(modifier = Modifier.height(8.dp))
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Spacer(modifier = Modifier.height(12.dp))
-    FilledTonalButton(
-        onClick = {
-            onItemClick()
-            runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KO_FI_URL)))
-            }
-        },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-    ) {
-        Icon(
-            Icons.Filled.Favorite,
-            contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.IconSize),
-        )
-        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-        Text(stringResource(R.string.nav_drawer_support))
+    if (!BuildConfig.PLAY_DISTRIBUTION) {
+        Spacer(modifier = Modifier.height(8.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(modifier = Modifier.height(12.dp))
+        FilledTonalButton(
+            onClick = {
+                onItemClick()
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KO_FI_URL)))
+                }
+            },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        ) {
+            Icon(
+                Icons.Filled.Favorite,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.nav_drawer_support))
+        }
+        Spacer(modifier = Modifier.height(12.dp))
     }
-    Spacer(modifier = Modifier.height(12.dp))
 }

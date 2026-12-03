@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -60,6 +59,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -107,7 +107,10 @@ import com.m57.hermescontrol.launchExternalActivityWithLease
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.share.ShareInbox
 import com.m57.hermescontrol.shortcuts.ShortcutRefreshEvents
+import com.m57.hermescontrol.theme.LocalChatFontScale
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.chatFontScaleForIndex
+import com.m57.hermescontrol.theme.chatFontScaleIndex
 import com.m57.hermescontrol.ui.chat.components.ChatAppUpdateSection
 import com.m57.hermescontrol.ui.chat.components.ChatConnectionBanner
 import com.m57.hermescontrol.ui.chat.components.ChatHistoryWindowBanner
@@ -117,7 +120,6 @@ import com.m57.hermescontrol.ui.chat.components.ChatLoadingOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatOverflowMenuContent
 import com.m57.hermescontrol.ui.chat.components.ChatResumeErrorOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatScrollToBottomFab
-import com.m57.hermescontrol.ui.chat.components.ChatTimelineNoPrefetchStrategy
 import com.m57.hermescontrol.ui.chat.components.ChatTimelineSheet
 import com.m57.hermescontrol.ui.chat.components.ConnectionQuickSwitcherSheet
 import com.m57.hermescontrol.ui.chat.components.ConnectionSetupSheet
@@ -142,10 +144,12 @@ import com.m57.hermescontrol.ui.chat.components.TaskProgressChip
 import com.m57.hermescontrol.ui.chat.components.activeConnectionProfile
 import com.m57.hermescontrol.ui.chat.components.appendSharedComposerDraft
 import com.m57.hermescontrol.ui.chat.components.connectionDisplayName
+import com.m57.hermescontrol.ui.chat.components.pinchToChatFontScale
 import com.m57.hermescontrol.ui.chat.components.rememberChatImagePaste
 import com.m57.hermescontrol.ui.chat.components.rememberChatMediaLaunchers
 import com.m57.hermescontrol.ui.chat.components.rememberChatScrollController
 import com.m57.hermescontrol.ui.chat.components.rememberChatSpeech
+import com.m57.hermescontrol.ui.chat.components.rememberChatTimelineListState
 import com.m57.hermescontrol.ui.chat.components.rememberPersistentComposerDraft
 import com.m57.hermescontrol.ui.chat.components.replaceComposerDraft
 import com.m57.hermescontrol.ui.chat.components.restoreRejectedComposerDraft
@@ -296,7 +300,7 @@ fun ChatScreen(
     val preparingSpeechId by speechController.preparingId.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
     val activeSessionId by ActiveSessionHolder.activeSessionId.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState(prefetchStrategy = ChatTimelineNoPrefetchStrategy)
+    val listState = rememberChatTimelineListState()
     val scrollScope = rememberCoroutineScope()
     val scrollController = rememberChatScrollController(listState, scrollScope)
     var showContextSheet by remember { mutableStateOf(false) }
@@ -875,11 +879,43 @@ fun ChatScreen(
                 )
             }
 
+            // Pinch-to-zoom steps through the same presets as Settings → Chat,
+            // so whatever the gesture applies is exactly what the settings
+            // slider shows. Opt-in from Settings → Chat.
+            val pinchZoomEnabled by AuthManager.chatPinchZoomEnabledFlow.collectAsStateWithLifecycle()
+            val savedChatFontScale = LocalChatFontScale.current
+            val savedChatFontIndex = chatFontScaleIndex(savedChatFontScale)
+            var pinchChatFontIndex by remember { mutableStateOf<Int?>(null) }
+            val chatFontIndex = pinchChatFontIndex ?: savedChatFontIndex
+            // pointerInput captures its first composition; read the live index
+            // and callback through updated state so a second pinch continues
+            // from the current size instead of snapping back.
+            val currentChatFontIndex = rememberUpdatedState(chatFontIndex)
+            val onChatFontIndexChange =
+                rememberUpdatedState<(Int) -> Unit>({ index ->
+                    pinchChatFontIndex = index
+                    AuthManager.setChatFontScale(chatFontScaleForIndex(index))
+                })
+            // Release the pinch override only once the persisted scale arrives
+            // through LocalChatFontScale (a recomposition later); clearing it
+            // immediately would flash the old size for a frame.
+            LaunchedEffect(savedChatFontIndex, pinchChatFontIndex) {
+                val pinched = pinchChatFontIndex
+                if (pinched != null && pinched == savedChatFontIndex) {
+                    pinchChatFontIndex = null
+                }
+            }
+            val chatFontScale = chatFontScaleForIndex(chatFontIndex)
             Box(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .pinchToChatFontScale(
+                            enabled = pinchZoomEnabled,
+                            currentIndex = { currentChatFontIndex.value },
+                            onIndexChange = { onChatFontIndexChange.value(it) },
+                        ),
             ) {
                 val onSaveAttachment: (com.m57.hermescontrol.data.model.Attachment) -> Unit = { attachment ->
                     if (canStartAttachmentSave(pendingSavePath, state.savingAttachmentPath)) {
@@ -952,6 +988,9 @@ fun ChatScreen(
                     searchState = searchState,
                     listState = listState,
                     scrollController = scrollController,
+                    // Pinch-to-zoom text scale: live value while pinching,
+                    // persisted value otherwise.
+                    chatFontScale = chatFontScale,
                     replyErrorContent =
                         state.replyFailure?.takeUnless { timelineState.isHistorical }?.let { failure ->
                             {
