@@ -207,8 +207,11 @@ class VoiceLiveRepositoryTest {
                 assertEquals(listOf("gpt-live"), status.engines.keys.toList())
                 assertFalse(status.engines["gpt-live"]!!.available)
                 assertEquals("chained", status.mode)
-                assertNull(status.activeLiveEngine)
-                assertFalse(status.hasAvailableLiveEngine)
+                // Chained is served by our own gateway path, so it is the active engine even when
+                // no vendor credential is available. The old gate returned null here and hid the
+                // call button on a mode that works.
+                assertEquals(VoiceLiveMode.CHAINED, status.activeLiveEngine)
+                assertTrue(status.hasAvailableLiveEngine)
             }
         }
 

@@ -64,7 +64,7 @@ class VoiceLiveSheetStateTest {
                 isTranscribingVoiceNote = true,
             ),
         )
-        assertFalse(
+        assertTrue(
             shouldShowLiveCallButton(
                 isConnected = true,
                 status = chainedStatus,
