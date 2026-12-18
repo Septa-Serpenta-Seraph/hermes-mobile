@@ -15,9 +15,15 @@ enum class UtteranceEnded { Spoken, TooShort }
  * recording peaks near 0.011 but a loud one clears 0.06 on 40% of frames. No single constant covers
  * both. This tracks the room instead:
  *
- *  - it **warms up** for [warmupFrames] before judging anything, seeding the baseline from the
+ *  - it **warms up** for a short window before judging anything, seeding the baseline from the
  *    *quietest* frame it sees, so a caller who starts talking immediately cannot poison the
  *    baseline by being loud (that bug silenced the loudest recordings outright);
+ *
+ * The warm-up is **deliberately short**. It was 20 frames, which at [frameMs] of 20 is 400 ms of
+ * decisions-not-made at the head of every utterance: a person who starts talking the instant the
+ * call connects is inaudible for the first two-fifths of a second. Eight frames (160 ms) still
+ * seeds the baseline from silence — capture begins before the greeting ends, so there is always a
+ * quiet frame to seed on — without swallowing the start of an utterance.
  *  - a quiet frame **snaps** the baseline down instantly and lets it **creep** up slowly, so a room
  *    that goes quiet mid-call is followed at once while a room that gets louder takes time;
  *  - speech is anything meaningfully above that baseline, with [absoluteFloor] as a backstop so a
@@ -39,8 +45,8 @@ class UtteranceAssembler(
     private val frameMs: Int,
     private val absoluteFloor: Float = 0.004f,
     private val noiseMultiplier: Float = 3.0f,
-    private val warmupFrames: Int = 20,
-) {
+    private val warmupFrames: Int = 8,
+    ) {
     private var speechFrames = 0
     private var silentFrames = 0
 
