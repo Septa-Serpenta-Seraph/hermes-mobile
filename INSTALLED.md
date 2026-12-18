@@ -23,6 +23,42 @@ Two packages, side by side.
 
 ## Builds, and what is on the device
 
+### `v5.2.0-nar.32` — 2026-12-18 (INSTALLED, 3650/3650 unit tests passing)
+
+Three fixes that had to land together, because the suite is now the gate:
+
+- **Prose is spoken in full.** The live call cut every reply at 60 words on a sentence boundary,
+  so long answers stopped mid-thought — which reads as the reply breaking, not as a summary. The
+  word cut and its scaffolding (`wordCut`, `WORD_CUT_SLACK`, word-count helpers, `spokenWordLimit`)
+  are gone. Structural cuts stay: a list is read to its first item, a table is not read at all.
+  A voice reply is only sent when it is meant, not as the default for every turn.
+- **The utterance warm-up was 20 frames = 400 ms of deafness** at the head of every utterance
+  (`frameMs` is 20). Speech beginning right after connect was invisible for its first two-fifths of
+  a second. Now 8 frames (160 ms), still enough to seed the noise baseline from silence.
+- **Two app-lock / component-ownership violations**, one of them introduced with the gesture picker
+  itself: `AssistantGestureSection` imported `material3.AlertDialog` directly, bypassing
+  `applock/PrivateWindows.kt` — a dialog that would have shown over the lock screen. Now routed
+  through the guarded wrapper. `VoiceAssistantPanel` likewise now uses the shared
+  `ExpressiveTextButton`.
+
+**The build now runs the unit tests.** `assembleDebug` never executed them, so nar.28 and nar.29
+both changed tested code while only compiling. `.github/workflows/fork-debug-build.yml` gained a
+`:app:testDebugUnitTest` step; it found **8 failures** on first run, of which four were regressions
+from nar.28's barge-in work (the utterance assembler) and four were stale tests encoding the
+pre-`2619bbb8` rule that a chained engine is not callable — plus the two policy violations above.
+All eight fixed, suite green.
+
+**Caution for the record:** four of those tests looked like "not mine" on a first read, and one set
+genuinely was not. Do not label a failure pre-existing without opening its assertion.
+
+sha256 `f0742b38fa3b8854546b91b5dae24d32c15dddd6b4941a9158f58feacb5f8f7b`, 93,572,710 bytes.
+Identical in the CI artifact, the published release, and the APK pulled back off the device.
+
+Installed 2026-12-17 22:33:26 on `CPH2583` (ShellMobile); `versionName=5.2.0-nar.32-dev`.
+
+**Still open:** field test. Barge-in and the full-length spoken reply need her ears.
+
+
 ### `v5.2.0-nar.28` — 2026-12-17 (INSTALLED on the device; field test pending)
 
 The assistant gesture becomes a setting, and barge-in gets the fix it never actually had.
