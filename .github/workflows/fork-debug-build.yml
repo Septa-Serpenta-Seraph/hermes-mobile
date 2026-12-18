@@ -46,6 +46,9 @@ jobs:
             -PversionName="$(cat release-version.txt)-nar.${GITHUB_RUN_NUMBER}" \
             -PversionCode="$(( $(cat release-version.txt | tr -d .) * 10 + ${GITHUB_RUN_NUMBER} ))"
 
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest
+
       - name: Verify APK exists
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
