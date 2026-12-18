@@ -18,12 +18,14 @@ sealed interface VoiceLiveReplyAction {
  *
  * The reply is re-read on every tick and is not append-only: a steer seals the interrupted answer
  * and the redirected one follows it. So what was said is a ledger of sentences, never a character
- * offset into text that can change under it. A long answer is cut: its start is spoken and the rest
- * is pointed at in the chat.
+ * offset into text that can change under it.
+ *
+ * Ordinary prose is spoken in FULL — there is no word cap on it. The only cut left is structural:
+ * a list is read only as far as its first item, and a table is not read at all, with the rest
+ * pointed at in the chat. Reading a table aloud is never wanted, and a list of twelve things is
+ * not a sentence. Everything else gets said, however long it is.
  */
-class VoiceLiveReplyLedger(
-    private val spokenWordLimit: Int = DEFAULT_SPOKEN_WORD_LIMIT,
-) {
+class VoiceLiveReplyLedger() {
     private val spoken = mutableMapOf<String, Int>()
     private var wrappedUp = false
 
@@ -39,7 +41,7 @@ class VoiceLiveReplyLedger(
         val raw = text.trim()
         if (raw.isEmpty() || wrappedUp) return emptyList()
 
-        val capped = LiveSpeechText.capSpokenReply(raw, streaming = !final, wordLimit = spokenWordLimit)
+        val capped = LiveSpeechText.capSpokenReply(raw)
         val sentences =
             if (capped.cut) {
                 LiveSpeechText.replySentences(capped.text, final = true, sealed = true)
@@ -74,11 +76,6 @@ class VoiceLiveReplyLedger(
         spoken.clear()
         wrappedUp = false
     }
-
-    companion object {
-        /** Words of an ordinary reply spoken before the wrap-up cut. */
-        const val DEFAULT_SPOKEN_WORD_LIMIT = 60
-    }
 }
 
 /** The cut of a long reply: what to speak and how much was left to the chat. */
@@ -108,10 +105,8 @@ internal object LiveSpeechText {
     private val PARAGRAPH_BREAK = Regex("\\n{2,}")
     private val WHITESPACE = Regex("\\s+")
 
-    private val LIST_ITEM = Regex("^[ \\t]*(?:[-*\u2022]|\\d+[.)])[ \\t]+\\S.*$", RegexOption.MULTILINE)
+    private val LIST_ITEM = Regex("^[ \\t]*(?:[-*\\u2022]|\\d+[.)])[ \\t]+\\S.*$", RegexOption.MULTILINE)
     private val BLOCK_START = Regex("^[ \\t]*(?:\\||```)", RegexOption.MULTILINE)
-    private val BOUNDARY = Regex("(?<!\\d)[.!?\u2026](?=\\s)|\\n")
-    private val WORD_SPLIT = Regex("\\s+")
     private val TABLE_DELIMITER_CELL = Regex("^:?-{3,}:?$")
 
     /** Strip what a voice should not read: code, tables, links, markup, URLs and media paths. */
@@ -158,14 +153,9 @@ internal object LiveSpeechText {
         return sentences
     }
 
-    /** A long reply keeps only its start; the rest is left to the chat. */
-    fun capSpokenReply(
-        raw: String,
-        streaming: Boolean,
-        wordLimit: Int,
-    ): CappedReply =
-        listCut(raw) ?: blockCut(raw) ?: wordCut(raw, streaming, wordLimit)
-            ?: CappedReply(raw, cut = false, remainingItems = 0)
+    /** A reply with a list or a table is cut at that structure; ordinary prose is left whole. */
+    fun capSpokenReply(raw: String): CappedReply =
+        listCut(raw) ?: blockCut(raw) ?: CappedReply(raw, cut = false, remainingItems = 0)
 
     private fun listCut(raw: String): CappedReply? {
         val items = LIST_ITEM.findAll(raw).toList()
@@ -183,22 +173,6 @@ internal object LiveSpeechText {
         return cutAt(raw, block.range.first, maxOf(0, rows - 2))
     }
 
-    private fun wordCut(
-        raw: String,
-        streaming: Boolean,
-        wordLimit: Int,
-    ): CappedReply? {
-        val threshold = if (streaming) wordLimit else (wordLimit * WORD_CUT_SLACK).toInt()
-        if (wordCount(raw) < threshold) return null
-        for (match in BOUNDARY.findAll(raw)) {
-            val end = match.range.last + 1
-            if (wordCount(raw.substring(0, end)) >= wordLimit) {
-                return cutAt(raw, end, 0)
-            }
-        }
-        return null
-    }
-
     private fun cutAt(
         raw: String,
         end: Int,
@@ -207,8 +181,6 @@ internal object LiveSpeechText {
         if (raw.substring(end).isBlank()) return null
         return CappedReply(raw.substring(0, end).trimEnd(), cut = true, remainingItems = remainingItems)
     }
-
-    private fun wordCount(text: String): Int = text.split(WORD_SPLIT).count { it.isNotBlank() }
 
     private fun endsWithSentence(text: String): Boolean {
         var index = text.length - 1
@@ -288,7 +260,4 @@ internal object LiveSpeechText {
         val cells = trimmed.substring(1, trimmed.length - 1).split("|").map { it.trim() }
         return cells.ifEmpty { null }
     }
-
-    /** Prose is cut only once it runs well past the cap, never at one word over. */
-    private const val WORD_CUT_SLACK = 1.5
 }

@@ -120,26 +120,28 @@ class VoiceLiveReplyLedgerTest {
     }
 
     @Test
-    fun `wraps up long prose at a sentence boundary`() {
+    fun `speaks long prose in full without a word cap`() {
         val ledger = VoiceLiveReplyLedger()
         val words = (1..100).map { index -> "sample" + ('a' + index % 26) + ('a' + (index / 26) % 26) }
         val text = words.joinToString(" ") { "$it." }
 
-        val actions = ledger.update(text, final = false, sealed = false)
-        val wrap = actions.filterIsInstance<VoiceLiveReplyAction.WrapUp>().single()
+        val actions = ledger.update(text, final = true, sealed = true)
         val spoken = actions.filterIsInstance<VoiceLiveReplyAction.Speak>().joinToString(" ") { it.text }
 
-        assertEquals(0, wrap.remainingItems)
-        assertTrue(wrap.fullAnswer.contains("${words.last()}."))
-        assertTrue(spoken.split(" ").count { it.isNotBlank() } >= 60)
-        assertFalse(spoken.contains("${words[60]}."))
+        // No structural cut for ordinary prose: every sentence is spoken, and nothing wraps up.
+        assertTrue(actions.none { it is VoiceLiveReplyAction.WrapUp })
+        assertTrue(spoken.contains("${words[60]}."))
+        assertTrue(spoken.contains("${words.last()}."))
     }
 
     @Test
     fun `wrap-up happens only once per turn`() {
         val ledger = VoiceLiveReplyLedger()
-        val words = (1..100).map { index -> "sample" + ('a' + index % 26) + ('a' + (index / 26) % 26) }
-        val text = words.joinToString(" ") { "$it." }
+        val text =
+            "Here is the table:\n" +
+                "| a | b |\n" +
+                "|---|---|\n" +
+                "| 1 | 2 |"
 
         assertTrue(ledger.update(text, final = false, sealed = false).any { it is VoiceLiveReplyAction.WrapUp })
         assertTrue(ledger.update("$text And more.", final = true, sealed = true).isEmpty())
