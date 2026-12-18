@@ -21,9 +21,9 @@ Two packages, side by side.
   The `.dev` package is present for testing the assistant work; production stays the
   F-Droid release until Adora says otherwise.
 
-## Built and available (not yet installed)
+## Builds, and what is on the device
 
-### `v5.2.0-nar.28` — 2026-12-17 (PUBLISHED as Latest, INSTALL PENDING)
+### `v5.2.0-nar.28` — 2026-12-17 (INSTALLED on the device; field test pending)
 
 The assistant gesture becomes a setting, and barge-in gets the fix it never actually had.
 
@@ -60,9 +60,13 @@ different places): ` frames (~`, `ms) at `, `speech stream cancelled after` pres
 absent, proving the old no-wall-clock call site is gone rather than duplicated. All four settings
 labels present in the resource table.
 
-**Not yet done:** installed on the device (adb wireless was refused while the phone was off the
-desk — that port only opens when wireless debugging is toggled), and field-tested. Barge-in needs
-her ears, not a diff. Install via the in-app updater: the release is Published and marked Latest.
+**Installed** 2026-12-17 18:49:13 on `CPH2583` (ShellMobile): `versionName=5.2.0-nar.28-dev`, and the APK
+pulled back off the device hashes to the same `abb54681…f3a0184` — so the built artifact, the
+published release and the installed package are one build, verified by digest rather than by version
+string (which cannot distinguish them).
+
+**Still open:** field-tested behaviour. Barge-in needs her ears, not a diff, and the gesture setting
+has to be exercised on the device. Neither has happened yet.
 
 ### Live voice, `v5.2.0-nar.26` — 2026-12-17 (INSTALLED, working)
 
